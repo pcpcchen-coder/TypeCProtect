@@ -1,468 +1,383 @@
-# TypeCProtect — Mechanism Design
+# TypeCProtect — Tamper-Resistant Mechanism Design
 
-## 1. Problem statement
+## 1. Safety goal
 
-Create a protective shutter mounted in front of a USB Type-C receptacle. The user should interact exactly as with a normal Type-C port:
+TypeCProtect is not primarily a dust cover. Its main purpose is to prevent a child from inserting a pencil tip, graphite, paper clip, screwdriver, wire, or other narrow foreign object into a USB Type-C receptacle while still allowing a normal USB-C plug to be inserted normally.
 
-- push the cable plug in → protector opens automatically;
-- pull the cable plug out → protector closes automatically.
+The mechanism therefore MUST NOT open merely because something pushes on the shutter.
 
-The mechanism should be passive and mechanically fail-safe.
+The key design rule is:
 
-## 2. Primary design constraints
+> **Single-point force must keep the port locked. A valid USB-C plug must mechanically present the correct geometry at multiple separated points before the shutter is allowed to move.**
 
-### 2.1 Preserve insertion depth
-
-This is the most important constraint for a retrofit product.
-
-A protector cannot behave like a simple spacer plate in front of the original port. Any added front thickness that prevents the plug from reaching its normal final position may produce intermittent power/data contact or no connection at all.
-
-For retrofit designs, use one of these approaches:
-
-1. place the shutter plane as close as practical to the original device face; or
-2. use a recessed entry cavity large enough for the cable connector head / overmold to enter the protector body.
-
-The second option is preferred for early prototypes because it gives more room for rails and springs.
-
-### 2.2 Do not use the electrical tongue as an actuator
-
-The actuator must be driven by the external metal plug shell / leading geometry only. The USB-C tongue and contacts must not absorb shutter-opening force.
-
-### 2.3 Bidirectional orientation
-
-USB-C is reversible. The mechanism must work identically when the plug is flipped 180°.
-
-### 2.4 Low added force
-
-Opening force should be a small fraction of the normal connector insertion feel. The mechanism should not encourage the user to push harder when misaligned.
-
-### 2.5 Contamination behavior
-
-Dust protection is useful only if the mechanism does not create a new failure mode. Rails should not trap grit where it can jam the shutter, and wear debris should not migrate into the receptacle.
+This is analogous in principle to tamper-resistant mains receptacles, where shutters remain blocked if force is applied to only one opening and unlock only under the correct simultaneous plug geometry.
 
 ---
 
-## 3. Mechanism candidates
+## 2. Threat model
 
-## A. Top/bottom split translational shutters — PREFERRED
+The product should resist casual child tampering with objects such as:
 
-Two thin plates meet at the horizontal centerline of the opening. The upper plate translates upward; the lower plate translates downward.
+- sharpened wooden pencil / graphite tip;
+- mechanical-pencil lead;
+- paper clip;
+- small screwdriver;
+- nail / pin / wire;
+- toy parts;
+- other narrow conductive or semi-conductive objects.
+
+The initial design is intended to prevent accidental or curious insertion, not to defeat a determined adult with custom tools.
+
+### Critical implication
+
+The previous concept — a center V-cam that opens whenever any object pushes on it — is **rejected as the primary safety mechanism**. A pencil tip could actuate such a cam.
+
+---
+
+## 3. Preferred architecture: two-stage dual-key interlocked shutter
+
+The preferred design uses three distinct mechanical functions:
+
+1. **Geometry sensing:** two separated side keys detect the width/position of a USB-C plug shell.
+2. **Interlock:** both keys must be depressed substantially simultaneously before the shutter is released.
+3. **Opening:** only after release does further plug travel push the split shutters open.
+
+The external object never directly gets an unrestricted path to the USB-C contacts.
+
+### Front concept
 
 ```text
-Cross-section through centerline
+CLOSED / LOCKED
 
-CLOSED
+       left key                              right key
+          ▼                                     ▼
+     ┌────┬───────────────────────────────┬────┐
+     │ K1 │          SHUTTER              │ K2 │
+     │    │===============================│    │
+     └────┴───────────────────────────────┴────┘
 
- cable side                                  receptacle
-     →
-        upper shutter
-          ________
-         /        |
---------/---------|--------------------------------
-       /  center  |
-       \   V cam  |
---------\---------|--------------------------------
-         \________|
-        lower shutter
+                 USB-C receptacle behind
+```
 
-INSERTION
+A narrow object touching only the middle shutter, only K1, or only K2 cannot release both locks.
 
-       plug nose → pushes both ramps
+### Valid USB-C insertion
+
+```text
+Stage 1 — geometry verification
+
+        USB-C metal plug shell
+        ┌─────────────────────┐
+        │                     │
+        └─────────────────────┘
+          ↓                 ↓
+         K1                 K2
+
+Both side keys are pressed together by the wide plug shell.
+
+Stage 2 — unlock
+
+        K1 -> retracts left pawl
+        K2 -> retracts right pawl
+
+Only when BOTH pawls are clear can the shutter carriage move.
+
+Stage 3 — open
+
+Further plug travel contacts a shallow cam on the already-unlocked shutter pair:
 
                  ↑ upper shutter
-            ┌─────────────┐
- plug  ─────┤             ├────→ receptacle
-            └─────────────┘
+        USB-C  ───────────────→ receptacle
                  ↓ lower shutter
+
+Stage 4 — withdrawal
+
+Return springs close the shutters first. After the shutters reach the fully closed position, K1/K2 return and both pawls re-lock.
 ```
 
-### Kinematics
-
-Each inner shutter edge contains a shallow ramp. The advancing plug nose pushes the two ramps apart.
-
-Axial plug travel `x` creates shutter travel `y` approximately as:
-
-`y = x · tan(theta)`
-
-where `theta` is the cam ramp angle relative to the insertion axis.
-
-For an initial PoC, start around **25–35°** and tune experimentally.
-
-A smaller angle:
-
-- reduces opening force;
-- requires more axial travel before the opening is fully clear.
-
-A larger angle:
-
-- opens faster;
-- raises axial insertion force and contact stress.
-
-### Return mechanism
-
-Preferred order for prototypes:
-
-1. separate thin stainless leaf spring per shutter;
-2. micro compression spring;
-3. molded polymer flexure only after fatigue behavior is understood.
-
-### Advantages
-
-- shortest required travel because the Type-C opening is relatively short vertically;
-- symmetric actuation;
-- compact side-to-side package;
-- easy to observe in a transparent PoC;
-- can be implemented as a self-contained cartridge.
-
-### Risks
-
-- one shutter may move before the other;
-- fine dust may increase sliding friction;
-- exposed cam lip may scratch plated plug shells if the material/finish is poor;
-- thin shutter can buckle if rails are loose.
-
-### Optional synchronization
-
-Do **not** add synchronization to v0.1 unless testing proves it is necessary.
-
-If needed later, possible methods include:
-
-- two opposite racks linked by a micro pinion;
-- crossed flexure link;
-- common floating cam block.
-
-Every synchronization mechanism increases thickness and particle sensitivity.
-
 ---
 
-## B. Left/right split sliding shutters
+## 4. Why two independent locks are important
 
-Same principle as A, but the doors travel sideways.
+Do not implement the two side keys as a simple OR mechanism.
 
-### Advantage
-
-- can work where vertical space is unavailable.
-
-### Disadvantage
-
-- requires much more travel because the Type-C opening is wide;
-- wider protector body;
-- larger springs / rail length.
-
-**Decision:** keep as fallback only.
-
----
-
-## C. Single vertical sliding shutter
-
-One plate covers the full aperture and moves upward when a plug drives a cam surface.
-
-### Advantages
-
-- fewer moving parts;
-- simpler assembly.
-
-### Disadvantages
-
-- asymmetric reaction force on the plug;
-- larger single-stroke travel;
-- more likely to bias the plug toward one side of the receptacle.
-
-**Decision:** useful as a manufacturing simplification study after the dual-shutter PoC.
-
----
-
-## D. Spring-loaded inward flap
-
-A hinged door rotates inward when pushed by the plug.
-
-### Advantages
-
-- extremely simple;
-- low part count.
-
-### Disadvantages
-
-- consumes space behind the faceplate;
-- risks interfering with the receptacle / plug shell;
-- difficult to retrofit on shallow devices;
-- may rub the connector during the entire insertion cycle.
-
-**Decision:** reject for primary design.
-
----
-
-## E. Elastomer slit / membrane
-
-A silicone or TPU membrane has a slit that opens around the plug.
-
-### Advantages
-
-- excellent dust barrier;
-- almost no mechanical part count;
-- potentially good splash resistance.
-
-### Disadvantages
-
-- friction against the plug;
-- membrane can fold into the receptacle;
-- long-term tearing / permanent set;
-- more difficult to guarantee clean USB-C insertion behavior.
-
-**Decision:** consider later as a secondary sealing layer, not the main v0.1 mechanism.
-
----
-
-## 4. Preferred v0.1 architecture
-
-Use a **removable shutter cartridge** mounted around a sacrificial USB-C extension receptacle.
+Desired logic is mechanical AND:
 
 ```text
-Exploded concept
-
-┌───────────────────────────────────────────────┐
-│ A. outer funnel / face frame                  │
-├───────────────────────────────────────────────┤
-│ B. upper shutter + upper return leaf spring   │
-│ C. lower shutter + lower return leaf spring   │
-├───────────────────────────────────────────────┤
-│ D. rail / spacer plate                        │
-├───────────────────────────────────────────────┤
-│ E. USB-C receptacle carrier                   │
-└───────────────────────────────────────────────┘
+K1  K2  Result
+0   0   LOCKED
+1   0   LOCKED
+0   1   LOCKED
+1   1   UNLOCKED
 ```
 
-### Suggested initial dimensions to parameterize
+A pencil tip or screwdriver can easily create a large local force. The design must therefore rely on **spatially separated simultaneous actuation**, not force magnitude.
 
-Do not freeze dimensions from this document. Measure actual target hardware first.
+### Recommended interlock implementation for PoC
 
-Create the CAD using named parameters such as:
+Use two independent pawls that physically block shutter travel.
+
+- K1 retracts only the left pawl.
+- K2 retracts only the right pawl.
+- The shutter has two stop shoulders.
+- If either pawl remains engaged, the shutter cannot begin opening.
+
+This is easier to inspect and validate than relying on friction or intentional binding alone.
+
+---
+
+## 5. Anti-pencil geometry
+
+### 5.1 Side-key placement
+
+Place K1 and K2 near the lateral ends of the Type-C plug-shell envelope, not near the center.
+
+The separation should be maximized while remaining inside the region reliably contacted by compliant USB-C plug shells.
+
+Do not freeze dimensions from drawings alone. Measure multiple real cables and use the official USB Type-C mechanical envelope as the design reference.
+
+### 5.2 Recess the keys
+
+The keys should sit behind a short entry vestibule / tunnel.
+
+Benefits:
+
+- a pencil tip entering near the center cannot sweep sideways easily to actuate both keys;
+- angled objects are rejected by the outer guide geometry;
+- the plug is partially aligned before unlocking starts.
+
+### 5.3 No exposed opening cam while locked
+
+The shutter opening ramp should not be capable of moving while either pawl is engaged.
+
+A child pressing hard on the center should feel a rigid stop rather than gradually forcing the door aside.
+
+### 5.4 Two-stage axial travel
+
+Use two distinct travel regions:
 
 ```text
-port_opening_width
-port_opening_height
-plug_shell_clearance_x
-plug_shell_clearance_y
-shutter_thickness
-shutter_overlap
-shutter_travel
-rail_clearance
-cam_angle
-cam_entry_radius
-spring_preload
-frame_depth
-funnel_width
-funnel_height
-funnel_depth
-receptacle_face_offset
+0 → A mm     plug alignment + K1/K2 actuation
+A → B mm     interlock clears
+B → C mm     shutter opening
+C → final    normal USB-C engagement
 ```
 
-This is important because the same mechanism may later be fitted to phones, laptops, embedded equipment, industrial controllers, or exposed charging ports.
+Exact values are TBD by measured connector geometry.
+
+The safety principle is more important than the exact dimensions: **the plug should already occupy and shield most of the entrance before the shutter can expose the receptacle interior.**
 
 ---
 
-## 5. Cam geometry
+## 6. Preferred shutter motion after unlock
 
-### Center V
+Keep the top/bottom split translational shutter from the earlier concept, but use it only as the second-stage opening mechanism.
 
-The closed shutters should form a symmetric V-shaped entry feature.
+Reasons:
 
-The V must:
+- short travel because USB-C is much wider than it is tall;
+- symmetric for reversible USB-C;
+- can be spring-returned;
+- compact cartridge architecture.
 
-- be centered on the receptacle;
-- accept a slightly misaligned plug;
-- have rounded transitions rather than sharp edges;
-- transfer force into the external metal shell of the plug;
-- disappear completely outside the aperture before final seating.
-
-### Recommended first experiment
-
-Print or machine interchangeable cam inserts with:
-
-- 20°
-- 25°
-- 30°
-- 35°
-- 40°
-
-Then measure:
-
-- added insertion force;
-- axial travel needed for full opening;
-- tendency to jam;
-- tendency to scratch the plug shell.
-
-Do not optimize by CAD intuition only. This mechanism is dominated by friction, tolerance, surface finish, and spring preload.
+The critical change is that the center cam is no longer the security decision element. It operates only after the dual-key interlock has already verified plug geometry.
 
 ---
 
-## 6. Rail design
+## 7. Alternative concept: floating Type-C-shaped verification ring
 
-For the first full-scale prototype, use simple captive slots rather than sophisticated miniature bearings.
-
-Preferred stack:
+A potentially lower-part-count alternative is a thin floating ring shaped around the USB-C plug-shell perimeter.
 
 ```text
-front plate
-   │
-   │  0.25–0.40 mm shutter
-   ▼
-┌───────┐
-│ ────  │  shallow captive guide
-└───────┘
+Front
+
+       ┌───────────────────────┐
+       │   floating key ring   │
+       │   ┌───────────────┐   │
+       │   │    shutter    │   │
+       │   └───────────────┘   │
+       └───────────────────────┘
 ```
 
-Rail design rules:
+The ring is guided axially at multiple points.
 
-- leave an escape path for dust;
-- avoid grease near the connector;
-- use dry low-friction materials where possible;
-- prevent the shutter from rotating or cocking in the guide;
-- make the cartridge openable during prototype development.
+- A real plug presses the ring approximately evenly and allows axial motion.
+- A pencil presses locally, tilting the ring; guides/stops prevent sufficient travel to unlock the shutter.
 
----
-
-## 7. Spring design
-
-The spring only needs to overcome:
-
-- shutter friction;
-- gravity in any orientation;
-- minor contamination;
-- sealing/wiper drag.
-
-Too much spring force is counterproductive because the plug must overcome it during every insertion.
-
-Start with the lightest spring that closes reliably, then increase preload until the shutter survives orientation and contamination tests.
-
-A thin stainless leaf spring is preferred because:
-
-- it can fit outside the aperture;
-- no loose coil can escape into the connector;
-- preload can be tuned by geometry;
-- it can be replaced during PoC iteration.
+This is elegant but less deterministic than two explicit pawls, so it should be evaluated as v0.2 after the dual-key PoC.
 
 ---
 
-## 8. Retrofit housing concept
+## 8. Designs to reject for the child-safety objective
 
-A generic retrofit accessory should look more like a **small socket surround** than a flat sticker.
+### Simple spring flap
+
+Rejected: any narrow object can push it inward.
+
+### Simple center V sliding door
+
+Rejected as a security mechanism: a pencil tip can push the ramp.
+
+### Force-threshold-only design
+
+Rejected: a child can push surprisingly hard, and a sharp object concentrates force.
+
+### Electrical or conductive-object detection as primary protection
+
+Rejected for v0.x: adds electronics, power-state dependencies, failure modes, and does not provide a physical barrier when electronics fail.
+
+### Magnetically triggered door
+
+Rejected: cable plugs are not guaranteed to provide a controlled magnetic signature, and foreign magnets could defeat it.
+
+---
+
+## 9. Retrofit packaging
+
+For an add-on product, the mechanism should be a thin bezel/cartridge surrounding the existing Type-C receptacle.
 
 ```text
 Side view
 
-      cable head / overmold
-          ┌─────────┐
-          │         │
-          └──┬───┬──┘
-             │USB│
-      ┌──────┘   └──────┐
-      │  entry funnel   │   protector housing
-      │    [shutter]    │
-======┴=================┴====== original device surface
-             │   │
-             │USB│
-          receptacle
+      cable head
+      ┌──────────┐
+      │          │
+      └───┬──┬───┘
+          │  │ USB-C shell
+   ┌──────┴──┴────────┐
+   │ alignment tunnel │
+   │ K1          K2   │  geometry-sensing layer
+   │ [dual interlock] │
+   │ [split shutter]  │  barrier layer
+===┴==================┴=== device surface
+          │  │
+        receptacle
 ```
 
-The front opening should be intentionally larger than the metal USB-C shell so that the cable head can enter the protector body. The shutter sits near the back of the cavity, close to the original receptacle plane.
+The cartridge must preserve normal plug seating depth. A thick flat spacer in front of the port is not acceptable.
 
-A device-specific version can be much thinner because the mechanical design can be integrated into the enclosure from the start.
-
----
-
-## 9. Dust sealing strategy
-
-v0.1 target: **dust / lint reduction**, not waterproof certification.
-
-Possible later improvements:
-
-- overlap/labyrinth feature at the two shutter edges;
-- soft perimeter wiper behind the shutters;
-- hydrophobic membrane in unused side cavities;
-- drain path at the lowest point;
-- anti-static shutter material.
-
-Water ingress protection requires a separate sealing program and should not be inferred from successful dust testing.
+For the first safety PoC, use a sacrificial USB-C extension/breakout receptacle with a custom surrounding frame rather than mounting directly to a phone or laptop.
 
 ---
 
-## 10. Failure modes and mitigations
+## 10. Fail-safe rules
 
-| Failure mode | Effect | Mitigation |
-|---|---|---|
-| One shutter jams | plug tilts / cannot insert | low preload, generous lead-in, debris escape channel |
-| Both shutters jam closed | user pushes harder | design cam to reject plug before tongue contact; visible failure |
-| Shutter returns slowly | port left partly exposed | lower rail friction; stronger spring only after friction review |
-| Plug shell gets scratched | cosmetic / corrosion concern | POM contact insert, polished radius, remove sharp stamped edges |
-| Wear debris enters port | electrical reliability issue | avoid abrasive sliding pair; add debris ledge / escape channel |
-| Protector too thick | incomplete USB-C seating | recessed funnel and direct insertion-depth measurement |
-| Cable head too large | cannot fully seat | test multiple cable overmold geometries |
-| Cable inserted at angle | shutter side-load | broad chamfer, anti-cocking rails, jam-release geometry |
-| Spring breaks | door may stay open | captive spring design; spring cannot enter receptacle |
-| Adhesive mount shifts | misalignment | mechanical datum around port; later use snap/screw/device-specific shell |
+1. **Default state = locked and closed.**
+2. Spring failure should prefer closed/blocked, or at minimum must not drop loose metal into the receptacle.
+3. One key stuck pressed must not unlock the system.
+4. One pawl stuck retracted must still leave the second pawl blocking the shutter.
+5. Unequal K1/K2 actuation must not expose a partial opening large enough for a pencil lead to reach the receptacle tongue.
+6. Shutter opening force must be carried by the plug's external shell, never by the receptacle tongue.
+7. A jam should reject insertion rather than encourage the plug/object to be forced toward the electrical contacts.
+8. Withdrawal must close the barrier before the interlock returns to the ready state.
 
 ---
 
-## 11. Design-for-manufacture path
+## 11. New PoC sequence
 
-### Prototype
+### PoC A — 5× transparent mechanism
 
-- SLA/resin or MJF nylon body
-- laser-cut POM shutter
-- hand-formed SUS301 leaf spring
-- screws or snap cover so the mechanism can be opened
+Build only:
 
-### Engineering sample
+- two side keys;
+- two pawls;
+- one representative shutter carriage;
+- return springs.
 
-- injection-molded POM/PA shutter
-- stamped stainless spring
-- molded rails
-- snap-fit cartridge
+Test the mechanical truth table manually.
 
-### Production candidate
+Acceptance:
 
-Potentially reduce the mechanism to:
+- center push: no motion;
+- K1 only: no shutter motion;
+- K2 only: no shutter motion;
+- K1 + K2 together: unlock;
+- release either key before opening: re-lock.
 
-- 1 frame
-- 2 shutters
-- 2 springs, or 1 shared formed spring
-- 1 retaining cover
+### PoC B — foreign-object attack rig
 
-Targeting minimum part count should happen only after the kinematics are proven.
+Test at minimum:
+
+- sharpened pencil;
+- mechanical pencil lead holder;
+- paper clip;
+- 1 mm rod;
+- 2 mm rod;
+- small flat screwdriver;
+- toothpick;
+- USB-C plug.
+
+Try center, side, top, bottom, angled, twisting, and sequential probing.
+
+### PoC C — 1:1 USB-C cartridge
+
+Verify:
+
+- both plug orientations;
+- at least 5 cable manufacturers / connector-head geometries;
+- full normal seating depth;
+- added insertion force;
+- no shell scratching;
+- no contact with receptacle tongue;
+- automatic re-close and re-lock.
+
+### PoC D — abuse / durability
+
+- 1,000 initial cycles;
+- dust/lint contamination;
+- one-key jammed condition;
+- one-pawl jammed condition;
+- off-axis insertion;
+- repeated pencil probing.
 
 ---
 
-## 12. Prior-art caution
+## 12. Primary acceptance criteria
 
-The broad concept of an automatically opening/closing connector dust cover already exists in patent literature. Examples include USB automatic doors and other two-cover spring-return connectors. Therefore:
+A prototype is not successful merely because a USB-C plug works.
 
-- do not claim novelty from the generic idea alone;
-- keep an engineering notebook of any distinct kinematic improvements;
-- perform patent/FTO review before commercialization;
-- potentially differentiating areas may include retrofit insertion-depth preservation, specific micro-cam geometry, anti-jam behavior, sealing stack, or manufacturable low-profile packaging — but none should be assumed patentable without searching.
+It must satisfy both sides:
+
+### Valid plug
+
+- USB-C plug unlocks and opens automatically.
+- Works in both reversible orientations.
+- Plug reaches normal final seating position.
+- Added insertion force remains reasonable.
+
+### Invalid object
+
+- A single narrow object cannot unlock the shutter.
+- Sequential pressing of K1 then K2 must not leave the mechanism latched-open.
+- Pressing the center shutter directly cannot bypass the pawls.
+- Partial opening must not create a path to the receptacle tongue/contacts.
+
+---
+
+## 13. Prior-art / standards note
+
+Tamper-resistant mains receptacles already use the principle that access remains blocked under one-sided foreign-object insertion and becomes available only under simultaneous correct plug actuation. That principle is useful engineering inspiration, but the exact USB-C implementation, geometry, kinematics, packaging, and claims require separate prior-art and freedom-to-operate analysis.
+
+USB Type-C implementation dimensions should be checked against the latest official USB-IF Cable and Connector Specification rather than inferred from a small cable sample set alone.
 
 References:
 
-- USB Type-C Cable and Connector Specification Release 2.5: https://www.usb.org/document-library/usb-type-cr-cable-and-connector-specification-release-25
-- US20120028484, Automatic Sliding Door: https://patents.justia.com/patent/20120028484
-- CN110752469B: https://patents.google.com/patent/CN110752469B/zh
-- CN1808784A, electrical connector having shutter: https://patents.google.com/patent/CN1808784A/en
+- USB-IF, USB Type-C Cable and Connector Specification Release 2.5 (2026-04-08): https://www.usb.org/document-library/usb-type-cr-cable-and-connector-specification-release-25
+- Example tamper-resistant receptacle architecture: https://patents.google.com/patent/US9502807B2/en
+- Example interlocked shutter architecture: https://patents.google.com/patent/US8974239B2/en
 
 ---
 
-## 13. Decision log
+## 14. Decision log
 
-### 2026-08-13 — Initial concept
+### 2026-08-13 — Safety requirement clarified
 
-Selected **top/bottom split translational shutters with passive spring return** as the primary PoC architecture.
+Primary use case changed from dust protection to **child tamper resistance against pencil / narrow-object insertion**.
 
-Reasons:
+Decision:
 
-1. minimum shutter travel;
-2. symmetric for reversible USB-C;
-3. no motor/electronics;
-4. lends itself to a replaceable cartridge;
-5. allows a retrofit housing with recessed cable-head entry.
+**Replace the simple plug-pushed V-cam concept with a two-stage dual-key mechanical AND interlock.**
 
-The first prototype must prioritize insertion-depth compatibility and jam behavior over waterproofing or cosmetic size.
+The top/bottom split shutter remains useful only as the opening barrier after successful plug-geometry verification.
+
+The next prototype must prove rejection of foreign objects before any miniaturization or cosmetic optimization.
