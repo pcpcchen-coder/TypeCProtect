@@ -1,134 +1,177 @@
 # TypeCProtect
 
-A passive, self-closing protective shutter for USB Type-C receptacles.
+A passive **tamper-resistant USB Type-C protector** designed to block pencil tips, graphite, paper clips, wires, screwdrivers, and other narrow foreign objects while still allowing a normal USB-C plug to insert automatically.
 
-## Goal
+## Primary safety goal
 
-Design a protective cover for a USB Type-C receptacle that:
+TypeCProtect is not primarily a dust cover.
 
-- stays closed when no cable is connected;
-- opens automatically from the mechanical insertion force of a Type-C plug;
-- closes automatically when the plug is removed;
-- requires no motor, sensor, battery, firmware, or electrical connection;
-- minimizes dust / lint ingress;
-- does not materially interfere with normal USB Type-C insertion, retention, or electrical contact.
+The main problem is preventing a child from pushing a narrow conductive or semi-conductive object into a USB-C charging port and reaching the receptacle tongue / contacts.
 
-> **Important:** The main engineering constraint is insertion depth. A retrofit protector must not simply add a thick plate in front of an existing receptacle. The shutter plane should be kept very close to the original device surface, or the outer frame must provide a recessed/funnel cavity that allows the cable plug body to enter far enough for the metal Type-C plug to reach its normal seating depth.
+Therefore the mechanism must obey this rule:
 
-## Preferred concept: Symmetric split vertical sliding shutter
+> **A single-point push must stay locked. Only the correct USB-C plug geometry acting at multiple separated points may unlock the shutter.**
 
-The current preferred concept uses two thin shutters that move **up and down** in the plane of the device face.
+This changes the design substantially from a simple spring door.
 
-```text
-Front view — CLOSED                  Front view — OPEN
+## Preferred concept: dual-key mechanical AND interlock + split shutter
 
-   ┌─────────────────┐                 ┌─────────────────┐
-   │   upper shutter │  ↑ spring       │                 │
-   │───────╲ ╱───────│                 │     USB-C       │
-   │───────╱ ╲───────│                 │     opening     │
-   │   lower shutter │  ↓ spring       │                 │
-   └─────────────────┘                 └─────────────────┘
-
-          plug →
-          pushes the central cam ramps
-          upper shutter moves up
-          lower shutter moves down
-```
-
-Each shutter has a shallow cam/ramp at the center seam. When the Type-C plug nose enters, its axial force is converted into vertical shutter motion. When the plug is removed, two small springs push the shutters back toward the center.
-
-### Why vertical split?
-
-A Type-C opening is much wider than it is tall. Splitting the door top/bottom therefore requires much less shutter travel than a left/right arrangement, reducing package size and spring travel.
-
-## Mechanical stack
+The current preferred architecture has two stages.
 
 ```text
-Cable side                                                Device side
+Front view — CLOSED / LOCKED
 
- USB-C plug
-     │
-     ▼
-┌────────────┐   ┌───────────────┐   ┌──────────────┐   ┌───────────────┐
-│ entry      │ → │ thin shutters │ → │ guide frame  │ → │ USB-C         │
-│ funnel     │   │ + cam ramps   │   │ / spring     │   │ receptacle    │
-└────────────┘   └───────────────┘   └──────────────┘   └───────────────┘
+       left sensing key                    right sensing key
+              ▼                                  ▼
+       ┌──────┬────────────────────────────┬──────┐
+       │  K1  │      LOCKED SHUTTER        │  K2  │
+       │      │============================│      │
+       └──────┴────────────────────────────┴──────┘
+
+A pencil touching the center, K1 only, or K2 only cannot open it.
 ```
 
-For a retrofit accessory, the entry opening should be large enough for common cable overmold / connector heads to enter the protector body. This avoids sacrificing the normal Type-C plug seating depth.
+### Stage 1 — verify plug geometry
 
-## Suggested v0.1 construction
+The wide metal shell of a valid USB-C plug reaches two separated side keys substantially simultaneously.
 
-| Part | Initial recommendation |
-|---|---|
-| Main frame | SLA resin / MJF nylon for prototype |
-| Shutters | 0.25–0.40 mm POM, PA, or thin stamped stainless with low-friction coating |
-| Return spring | SUS301 leaf spring or micro compression spring |
-| Guide | captive straight rail/channel, parallel to device face |
-| Cam ramp | symmetric center V, start around 25–35° and tune experimentally |
-| Dust interface | optional TPU/silicone perimeter wiper; do not claim water sealing in v0.1 |
-| Retention | integrated housing, screws, snap features, or thin adhesive frame depending on target device |
+```text
+             USB-C plug shell
+        ┌────────────────────────┐
+        │                        │
+        └────────────────────────┘
+           ↓                  ↓
+          K1                  K2
+```
 
-The ramp angle, spring preload, and shutter material should be tuned together. The target is a positive self-close action without adding noticeable plug insertion force.
+Mechanical logic:
+
+```text
+K1  K2  shutter permission
+0   0   LOCKED
+1   0   LOCKED
+0   1   LOCKED
+1   1   UNLOCKED
+```
+
+K1 retracts one pawl; K2 retracts a second independent pawl. The shutter cannot move unless both pawls are clear.
+
+### Stage 2 — open the barrier
+
+After the interlock is released, further plug travel pushes a top/bottom split shutter open.
+
+When the cable is removed:
+
+1. the shutter closes under spring force;
+2. the side keys return;
+3. both pawls re-lock.
+
+## Why this is safer than a simple automatic flap
+
+A normal spring flap or center V-cam opens whenever *anything* pushes it. That is unsuitable for the child-safety objective because a pencil tip can become the actuator.
+
+TypeCProtect instead tries to recognize the **mechanical geometry of the USB-C plug shell** before allowing the barrier to move.
+
+The security decision is based on separated simultaneous actuation, not on how hard the object is pushed.
 
 ## Design requirements
 
-1. **Normally closed** — shutters return to the center without user action.
-2. **Plug-actuated only** — no external button is required.
-3. **Reversible plug compatible** — operation must be symmetric for either Type-C orientation.
-4. **No contact with electrical tongue** — the shutter must be fully displaced before the plug reaches the receptacle tongue/contact region.
-5. **No metal debris risk** — sliding wear particles must not fall into the connector.
-6. **Jam tolerant** — if one shutter is blocked by dust, the plug should not be forced into a damaging angle.
-7. **Serviceable prototype** — v0.1 should be openable for cleaning and spring replacement.
-8. **Insertion-depth safe** — protector geometry must preserve reliable full plug seating.
+1. **Normally closed and mechanically locked.**
+2. **Single-point foreign-object force must not open the shutter.**
+3. **K1-only and K2-only actuation must remain locked.**
+4. **Sequential probing must not leave the protector latched open.**
+5. **A valid USB-C plug must open it automatically with no button.**
+6. **USB-C reversible orientation must work identically.**
+7. **The receptacle tongue must never be used as an actuator.**
+8. **The plug must still reach normal full seating depth.**
+9. **A jam must fail blocked rather than exposing the port.**
+10. **No loose spring or wear debris may fall into the receptacle.**
+
+## Retrofit form factor
+
+The likely add-on product is a thin bezel/cartridge around the existing USB-C port rather than a flat cover stuck directly in front of it.
+
+```text
+Side view
+
+      USB-C cable head
+        ┌──────────┐
+        │          │
+        └───┬──┬───┘
+            │  │
+     ┌──────┴──┴─────────┐
+     │ alignment tunnel  │
+     │ K1            K2  │  geometry sensing
+     │ [dual interlock]  │
+     │ [split shutter]   │  physical barrier
+=====┴===================┴===== device surface
+            │  │
+        USB-C receptacle
+```
+
+The shutter plane must remain very close to the original receptacle face, or the protector must provide enough recess for the cable head so normal insertion depth is preserved.
+
+## First PoC
+
+Do **not** start by making a tiny production-looking part.
+
+### PoC A — 5× transparent safety mechanism
+
+Build:
+
+- K1 / K2 sensing keys;
+- two independent pawls;
+- representative shutter carriage;
+- springs.
+
+Acceptance:
+
+- center push → locked;
+- K1 only → locked;
+- K2 only → locked;
+- K1 + K2 together → unlock;
+- release either key before opening → re-lock.
+
+### PoC B — foreign-object attack test
+
+Test with:
+
+- sharpened pencil;
+- mechanical pencil / lead holder;
+- paper clip;
+- 1 mm rod;
+- 2 mm rod;
+- small screwdriver;
+- toothpick;
+- real USB-C plugs.
+
+Probe from center, sides, angles, twisting, and sequentially.
+
+### PoC C — 1:1 USB-C prototype
+
+Test both connector orientations and at least five real cable plug geometries. Verify full seating depth, insertion force, re-lock behavior, and no contact with the electrical tongue.
 
 ## Repository structure
 
-- [`docs/mechanism-design.md`](docs/mechanism-design.md) — mechanism options, preferred architecture, dimensions to parameterize, failure modes, and design decisions.
-- [`docs/poc-test-plan.md`](docs/poc-test-plan.md) — PoC build sequence and engineering acceptance tests.
+- [`docs/mechanism-design.md`](docs/mechanism-design.md) — threat model, dual-key interlock, shutter kinematics, fail-safe rules, and PoC sequence.
+- [`docs/poc-test-plan.md`](docs/poc-test-plan.md) — general prototype and reliability test plan; to be expanded around tamper testing.
 
-## Development phases
+## Engineering inspiration / prior art
 
-### Phase 0 — Geometry capture
+Tamper-resistant mains receptacles already use related safety logic: shutters remain blocked under one-sided foreign-object insertion and open only when the intended plug geometry actuates multiple features. TypeCProtect adapts the engineering principle to the very different geometry and packaging constraints of USB-C.
 
-- Measure at least 5 real Type-C cables / plugs.
-- Measure the target device receptacle recess and surrounding surface.
-- Create a parametric CAD envelope before designing the shutter.
-
-### Phase 1 — Oversized functional model
-
-Build a 3× or 5× scale transparent model to validate the cam action, spring return, and jam behavior.
-
-### Phase 2 — 1:1 PoC
-
-Build a real-size cartridge around a sacrificial USB-C extension receptacle. Do not start with a phone or laptop.
-
-### Phase 3 — Retrofit shell
-
-Design the recessed/funnel frame around a specific target product and verify that multiple cable-head geometries still seat fully.
-
-### Phase 4 — Reliability
-
-Cycle test, contamination test, wear test, misaligned insertion, one-shutter jam, and drop/impact evaluation.
-
-## Prior art / IP note
-
-Automatic connector doors are not a new general concept. Earlier patent literature describes USB doors that open from plug insertion and close under spring force, and other connector designs use movable dust covers. This repository should therefore be treated as an **engineering-development record**, not as evidence that the current mechanism is patentable or free to operate.
-
-Before commercialization or patent filing, perform a proper prior-art and freedom-to-operate review focused on the exact kinematics, shutter geometry, retrofit mounting method, and sealing structure.
+This repository is an engineering-development record, not evidence of patentability or freedom to operate.
 
 References:
 
 - USB-IF, USB Type-C Cable and Connector Specification Release 2.5 (2026-04-08): https://www.usb.org/document-library/usb-type-cr-cable-and-connector-specification-release-25
-- US patent application 20120028484, "Automatic Sliding Door" (USB automatic cover): https://patents.justia.com/patent/20120028484
-- CN110752469B, connector with automatic opening/resetting dust cover: https://patents.google.com/patent/CN110752469B/zh
+- Example tamper-resistant receptacle: https://patents.google.com/patent/US9502807B2/en
+- Example interlocked shutter architecture: https://patents.google.com/patent/US8974239B2/en
 
 ## Current decision
 
-**Proceed with a passive top/bottom split sliding shutter for the first PoC.**
+**Proceed with a passive two-stage mechanism: dual separated geometry-sensing keys → two independent mechanical locks → top/bottom split shutter.**
 
-Do not optimize for waterproofing yet. First prove these three behaviors:
+The first success criterion is not dust sealing or appearance. It is this:
 
-1. a normal Type-C plug opens the shutters without a separate action;
-2. the plug reaches full normal seating depth;
-3. both shutters close reliably after removal.
+> A real USB-C plug opens normally, while a pencil and other narrow foreign objects cannot create a path to the receptacle contacts.
